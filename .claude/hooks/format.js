@@ -17,8 +17,9 @@ process.stdin.on('end', () => {
     const filePath = data.tool_input && data.tool_input.file_path;
 
     // 코드 파일일 때만 Prettier 실행
+    // --no-install: Prettier가 아직 설치 안 됐으면 다운로드하지 않고 그냥 넘어간다
     if (filePath && /\.(ts|tsx|js|jsx|json|css|md)$/.test(filePath)) {
-      execSync(`npx prettier --write "${filePath}"`, { stdio: 'ignore' });
+      execSync(`npx --no-install prettier --write "${filePath}"`, { stdio: 'ignore' });
     }
   } catch (error) {
     // 포맷에 실패해도 작업은 멈추지 않는다

@@ -37,6 +37,17 @@ const BUYER_SCENARIOS: Scenario[] = [
   },
 ];
 
+const ORGANIZER_PAYMENT_SCENARIOS: Scenario[] = [
+  {
+    label: '참여자 입금 목록 → M13 확인 / M14 반려 (공구 11)',
+    href: { pathname: '/dev/participants/[id]', params: { id: 11 } },
+  },
+  {
+    label: '개설자 화면에 참여자로 접근 (공구 1)',
+    href: { pathname: '/dev/participants/[id]', params: { id: 1 } },
+  },
+];
+
 function ScenarioList({ title, items }: { title: string; items: Scenario[] }) {
   return (
     <View className="gap-2">
@@ -63,6 +74,7 @@ export default function DevScenarioScreen() {
         body="mock 데이터로 동작해요. 앱을 다시 시작하면 상태가 처음으로 돌아가요."
       />
       <ScenarioList title="구매자 · 입금" items={BUYER_SCENARIOS} />
+      <ScenarioList title="개설자 · 입금 확인" items={ORGANIZER_PAYMENT_SCENARIOS} />
       <AppText variant="caption" color="muted">
         라이트/다크 확인은 기기 설정의 화면 모드를 바꿔 주세요.
       </AppText>

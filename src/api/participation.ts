@@ -7,12 +7,20 @@
  */
 import type {
   MyParticipationResponse,
+  ParticipantListResponse,
   Participation,
+  RejectPaymentRequest,
   ReportPaymentRequest,
 } from '@/types/participation';
 
 import client from './client';
-import { mockGetMyParticipation, mockReportPayment } from './mocks/participation';
+import {
+  mockConfirmPayment,
+  mockGetMyParticipation,
+  mockGetParticipants,
+  mockRejectPayment,
+  mockReportPayment,
+} from './mocks/participation';
 
 // TODO(API 명세): 백엔드 연동 시 false 로 바꾼다
 export const USE_PARTICIPATION_MOCK = true;
@@ -21,6 +29,9 @@ export const USE_PARTICIPATION_MOCK = true;
 const ENDPOINTS = {
   myParticipation: (gongguId: number) => `/gonggu/${gongguId}/participations/me`,
   reportPayment: (participationId: number) => `/participations/${participationId}/payment-report`,
+  participants: (gongguId: number) => `/gonggu/${gongguId}/participations`,
+  confirmPayment: (participationId: number) => `/participations/${participationId}/payment-confirm`,
+  rejectPayment: (participationId: number) => `/participations/${participationId}/payment-reject`,
 };
 
 // 내 참여 상세 (입금 정보·계좌·수령 안내 포함)
@@ -34,5 +45,26 @@ export const getMyParticipation = async (gongguId: number) => {
 export const reportPayment = async (participationId: number, body: ReportPaymentRequest) => {
   if (USE_PARTICIPATION_MOCK) return mockReportPayment(participationId, body);
   const { data } = await client.post<Participation>(ENDPOINTS.reportPayment(participationId), body);
+  return data;
+};
+
+// [개설자] 참여자 목록 (입금·수령 상태 포함)
+export const getParticipants = async (gongguId: number) => {
+  if (USE_PARTICIPATION_MOCK) return mockGetParticipants(gongguId);
+  const { data } = await client.get<ParticipantListResponse>(ENDPOINTS.participants(gongguId));
+  return data;
+};
+
+// [개설자] 입금 확인 → 상태가 입금확인으로 바뀐다
+export const confirmPayment = async (participationId: number) => {
+  if (USE_PARTICIPATION_MOCK) return mockConfirmPayment(participationId);
+  const { data } = await client.post<Participation>(ENDPOINTS.confirmPayment(participationId));
+  return data;
+};
+
+// [개설자] 입금 반려 (사유 전달) → 상태가 반려로 바뀐다
+export const rejectPayment = async (participationId: number, body: RejectPaymentRequest) => {
+  if (USE_PARTICIPATION_MOCK) return mockRejectPayment(participationId, body);
+  const { data } = await client.post<Participation>(ENDPOINTS.rejectPayment(participationId), body);
   return data;
 };

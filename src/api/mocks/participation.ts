@@ -5,13 +5,16 @@
  *
  * - 메모리에 상태를 들고 있어서, 신고·확인·반려 후 다시 조회하면 바뀐 상태가 돌아온다 (앱을 다시 켜면 초기화).
  * - 구매자 시나리오: 공구 1(입금대기) 2(반려) 3(기한초과) 4(수령대기)
+ * - 개설자 시나리오: 공구 11(입금 확인 단계) 12(수령 단계)
  */
 import type {
   MyParticipationResponse,
+  ParticipantListResponse,
   Participation,
   ParticipationGongguSummary,
   PayoutAccount,
   PickupInfo,
+  RejectPaymentRequest,
   ReportPaymentRequest,
 } from '@/types/participation';
 
@@ -43,6 +46,7 @@ const gonggus: Record<number, ParticipationGongguSummary> = {
     targetCount: 10,
     participantCount: 10,
     organizerNotice: '입금 후 앱에서 ‘입금했어요’를 눌러 주세요.',
+    paymentDeadline: inHours(5.7),
   },
   2: {
     id: 2,
@@ -53,6 +57,7 @@ const gonggus: Record<number, ParticipationGongguSummary> = {
     targetCount: 10,
     participantCount: 10,
     organizerNotice: '입금자명을 앱에 신고한 이름과 똑같이 적어 주세요.',
+    paymentDeadline: inHours(20),
   },
   3: {
     id: 3,
@@ -63,6 +68,7 @@ const gonggus: Record<number, ParticipationGongguSummary> = {
     targetCount: 6,
     participantCount: 6,
     organizerNotice: null,
+    paymentDeadline: inHours(-2),
   },
   4: {
     id: 4,
@@ -73,6 +79,7 @@ const gonggus: Record<number, ParticipationGongguSummary> = {
     targetCount: 6,
     participantCount: 6,
     organizerNotice: '학생회관 1층 B-02에서 오늘 수령하세요.',
+    paymentDeadline: inHours(-48),
   },
 };
 
@@ -221,5 +228,142 @@ export const mockReportPayment = (participationId: number, body: ReportPaymentRe
   return delay(p);
 };
 
-// 개설자·수령 mock 에서 쓰는 공용 데이터
-export const mockData = { gonggus, pickups, defaultAccount, applyAutoExpire, delay, notFound };
+// ── 개설자 시나리오 ──────────────────────────────
+// 공구 11: 입금 확인 단계 / 공구 12: 수령 단계 (둘 다 '내'가 개설자)
+
+const ORGANIZED_GONGGU_IDS = [11, 12];
+
+gonggus[11] = {
+  id: 11,
+  title: '그릭요거트 10개 나눠요',
+  category: '식품',
+  productPrice: 57000,
+  shippingFee: 3000,
+  targetCount: 10,
+  participantCount: 10,
+  organizerNotice: '입금 후 앱에서 ‘입금했어요’를 눌러 주세요.',
+  paymentDeadline: inHours(5.7),
+};
+gonggus[12] = {
+  id: 12,
+  title: '무향 세제 리필 6개',
+  category: '생활용품',
+  productPrice: 84000,
+  shippingFee: 3000,
+  targetCount: 6,
+  participantCount: 6,
+  organizerNotice: '학생회관 1층 보관함 A-03 또는 중앙도서관 1층 로비에서 수령하세요.',
+  paymentDeadline: inHours(-48),
+};
+pickups[11] = [...pickups[1]];
+pickups[12] = [
+  {
+    method: '비대면',
+    place: '학생회관 1층 보관함 A-03',
+    directions: '학생회관 정문 → 1층 오른쪽 복도 → A-03',
+    startAt: null,
+    endAt: inHours(30),
+  },
+  {
+    method: '대면',
+    place: '중앙도서관 1층 로비',
+    directions: null,
+    startAt: inHours(26),
+    endAt: inHours(27),
+  },
+];
+
+type Seed = [name: string, department: string, option: string, status: Participation['status']];
+
+const makeParticipants = (
+  gongguId: number,
+  firstId: number,
+  amount: number,
+  seeds: Seed[],
+): Participation[] => {
+  const deadline = gonggus[gongguId].paymentDeadline ?? inHours(24);
+  return seeds.map(([name, department, option, status], i) => {
+    const reported = status !== '입금대기';
+    return {
+      id: firstId + i,
+      gongguId,
+      participantName: name,
+      department,
+      optionLabel: option,
+      quantity: 1,
+      amount,
+      status,
+      paymentDeadline: deadline,
+      depositorName: reported ? name : null,
+      reportedAt: reported ? inHours(-1 - i) : null,
+      reportCount: reported ? 1 : 0,
+      rejectReason: status === '반려' ? '금액 불일치' : null,
+      rejectMessage:
+        status === '반려' ? '5,000원만 입금됐어요. 1,000원을 추가로 보내 주세요.' : null,
+      pickupMethod: i % 2 ? '대면' : '비대면',
+      pickedUpAt: status === '수령완료' ? inHours(-1) : null,
+    };
+  });
+};
+
+participationStore.push(
+  ...makeParticipants(11, 1101, 6000, [
+    ['김모구', '식품영양학과', '플레인', '입금확인'],
+    ['이공구', '경영학과', '플레인', '확인대기'],
+    ['박나눔', '컴퓨터공학과', '딸기', '확인대기'],
+    ['최함께', '심리학과', '플레인', '입금대기'],
+    ['정모아', '국어국문학과', '딸기', '반려'],
+    ['강반반', '경제학과', '플레인', '입금확인'],
+    ['조같이', '화학과', '딸기', '입금확인'],
+    ['윤나래', '디자인학과', '플레인', '확인대기'],
+    ['한모음', '수학과', '플레인', '입금확인'],
+    ['서같이', '영어영문학과', '딸기', '입금확인'],
+  ]),
+  ...makeParticipants(12, 1201, 14500, [
+    ['김모구', '식품영양학과', '무향', '수령완료'],
+    ['이모구', '경영학과', '무향', '수령완료'],
+    ['박나눔', '컴퓨터공학과', '무향', '수령대기'],
+    ['최함께', '심리학과', '무향', '수령대기'],
+    ['정모아', '국어국문학과', '무향', '수령대기'],
+    ['강반반', '경제학과', '무향', '수령대기'],
+  ]),
+);
+
+const findParticipation = (participationId: number) =>
+  participationStore.find((x) => x.id === participationId);
+
+export const mockGetParticipants = (gongguId: number) => {
+  const gonggu = gonggus[gongguId];
+  if (!gonggu) return notFound();
+  const participants = participationStore.filter((p) => p.gongguId === gongguId);
+  participants.forEach(applyAutoExpire);
+  const response: ParticipantListResponse = {
+    isOrganizer: ORGANIZED_GONGGU_IDS.includes(gongguId),
+    gonggu,
+    participants,
+    pickups: pickups[gongguId] ?? [],
+  };
+  return delay(response);
+};
+
+export const mockConfirmPayment = (participationId: number) => {
+  const p = findParticipation(participationId);
+  if (!p) return notFound();
+  if (p.status !== '확인대기')
+    return Promise.reject(new Error('확인대기 상태의 신고만 확인할 수 있어요.'));
+  p.status = '입금확인';
+  p.rejectReason = null;
+  p.rejectMessage = null;
+  return delay(p);
+};
+
+export const mockRejectPayment = (participationId: number, body: RejectPaymentRequest) => {
+  const p = findParticipation(participationId);
+  if (!p) return notFound();
+  if (p.status !== '확인대기')
+    return Promise.reject(new Error('확인대기 상태의 신고만 반려할 수 있어요.'));
+  p.status = '반려';
+  p.rejectReason = body.reason;
+  p.rejectMessage = body.message;
+  return delay(p);
+};

@@ -54,6 +54,7 @@ export interface ParticipationGongguSummary {
   targetCount: number; // 목표 인원
   participantCount: number; // 확정 참여 인원
   organizerNotice: string | null; // 개설자 공지 (가장 최근 1개)
+  paymentDeadline: string | null; // 공구 입금 마감 (ISO 8601), 모집 마감 전이면 null
 }
 
 // 참여 1건
@@ -86,6 +87,7 @@ export interface MyParticipationResponse {
 
 // 참여자 목록 (개설자 화면용)
 export interface ParticipantListResponse {
+  isOrganizer: boolean; // 내가 이 공구의 개설자인지 (개설자 전용 화면·버튼 노출 조건)
   gonggu: ParticipationGongguSummary;
   participants: Participation[];
   pickups: PickupInfo[]; // 이 공구의 수령 방법별 안내

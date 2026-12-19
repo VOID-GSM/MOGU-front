@@ -50,7 +50,7 @@ jobs:
 
       - name: Discord notify
         if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
-        uses: sarisia/actions-status-discord@v1
+        uses: sarisia/actions-status-discord@6503b7955d5dbd166d3800b17ebdb5e0cb965443
         with:
           webhook: ${{ secrets.DISCORD_FRONT_WEBHOOK }}
           title: ${{ job.status == 'success' && '✅ 성공 ✅' || '❌ 실패 ❌' }}

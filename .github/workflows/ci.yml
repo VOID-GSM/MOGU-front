@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["master", "develop"]
+  push:
+    branches: ["master", "develop"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Check versions
+        run: |
+          node --version
+          npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Expo type declarations
+        run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Expo doctor
+        run: npx expo-doctor
+
+      - name: Discord notify
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_FRONT_WEBHOOK }}
+          title: ${{ job.status == 'success' && '✅ 성공 ✅' || '❌ 실패 ❌' }}
+          description: ${{ job.status == 'success' && 'CI 검사 통과' || 'CI 검사 실패' }}

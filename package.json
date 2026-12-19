@@ -40,6 +40,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "pretypecheck": "node scripts/ensure-expo-env.js",
     "typecheck": "tsc --noEmit"
   },
   "private": true

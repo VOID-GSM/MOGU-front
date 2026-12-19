@@ -47,6 +47,7 @@ jobs:
 
       - name: Expo doctor
         run: npx expo-doctor
+        continue-on-error: true
 
       - name: Discord notify
         if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}

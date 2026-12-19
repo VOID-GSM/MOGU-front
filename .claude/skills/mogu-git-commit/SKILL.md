@@ -41,7 +41,7 @@ description: MOGU 작업 내용을 컨벤션에 맞게 커밋할 때 사용. "�
    git add src/types/gonggu.ts             # 이 파일만 커밋 대상으로 올리기
    git commit -m "feat: 공구 타입 정의"    # 메시지와 함께 저장
    ```
-3. 커밋하기 전에 `npm run lint`가 통과하는지 확인한다.
+3. 커밋하기 전에 `npm run lint`와 `npm run typecheck`가 통과하는지 확인한다.
 
 ## 규칙
 

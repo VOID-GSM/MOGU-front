@@ -36,6 +36,10 @@ const BUYER_SCENARIOS: Scenario[] = [
     href: { pathname: '/gonggu/[id]/payment', params: { id: 3 } },
   },
   {
+    label: 'B15 내 공구 상세 · 수령 → B16 수령 완료 (공구 4)',
+    href: { pathname: '/dev/my-gonggu/[id]', params: { id: 4 } },
+  },
+  {
     label: 'M15 입금 마감 안내 · 참여자 (공구 1)',
     href: { pathname: '/gonggu/[id]/payment-deadline', params: { id: 1 } },
   },

@@ -8,6 +8,7 @@
  * - 개설자 시나리오: 공구 11(입금 확인 단계) 12(수령 단계)
  */
 import type {
+  CheckPickupRequest,
   MyParticipationResponse,
   ParticipantListResponse,
   Participation,
@@ -16,6 +17,7 @@ import type {
   PickupInfo,
   RejectPaymentRequest,
   ReportPaymentRequest,
+  UpdateMeetPickupRequest,
 } from '@/types/participation';
 
 const HOUR = 60 * 60 * 1000;
@@ -365,5 +367,30 @@ export const mockRejectPayment = (participationId: number, body: RejectPaymentRe
   p.status = '반려';
   p.rejectReason = body.reason;
   p.rejectMessage = body.message;
+  return delay(p);
+};
+
+// ── 수령 ──────────────────────────────
+
+export const mockUpdateMeetPickup = (gongguId: number, body: UpdateMeetPickupRequest) => {
+  if (!gonggus[gongguId]) return notFound();
+  if (!ORGANIZED_GONGGU_IDS.includes(gongguId)) {
+    return Promise.reject(new Error('개설자만 수령 장소를 바꿀 수 있어요.'));
+  }
+  const meet: PickupInfo = { method: '대면', directions: null, ...body };
+  const others = (pickups[gongguId] ?? []).filter((x) => x.method !== '대면');
+  pickups[gongguId] = [...others, meet];
+  return delay(meet);
+};
+
+// [추측] 참여자의 '수령 완료하기'와 개설자 체크리스트가 같은 값을 바꾼다
+export const mockCheckPickup = (participationId: number, body: CheckPickupRequest) => {
+  const p = findParticipation(participationId);
+  if (!p) return notFound();
+  if (p.status !== '수령대기' && p.status !== '수령완료') {
+    return Promise.reject(new Error('수령 단계의 참여만 수령 체크할 수 있어요.'));
+  }
+  p.status = body.pickedUp ? '수령완료' : '수령대기';
+  p.pickedUpAt = body.pickedUp ? new Date().toISOString() : null;
   return delay(p);
 };

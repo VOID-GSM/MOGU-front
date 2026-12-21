@@ -35,6 +35,10 @@ const BUYER_SCENARIOS: Scenario[] = [
     label: 'B14 기한 초과 · 자동 취소 (공구 3)',
     href: { pathname: '/gonggu/[id]/payment', params: { id: 3 } },
   },
+  {
+    label: 'M15 입금 마감 안내 · 참여자 (공구 1)',
+    href: { pathname: '/gonggu/[id]/payment-deadline', params: { id: 1 } },
+  },
 ];
 
 const ORGANIZER_PAYMENT_SCENARIOS: Scenario[] = [
@@ -45,6 +49,13 @@ const ORGANIZER_PAYMENT_SCENARIOS: Scenario[] = [
   {
     label: '개설자 화면에 참여자로 접근 (공구 1)',
     href: { pathname: '/dev/participants/[id]', params: { id: 1 } },
+  },
+  {
+    label: 'M15 입금 마감 안내 · 개설자 (공구 11)',
+    href: {
+      pathname: '/gonggu/[id]/payment-deadline',
+      params: { id: 11, role: 'organizer' },
+    },
   },
 ];
 

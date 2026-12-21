@@ -38,6 +38,8 @@ export default function PaymentScreen() {
 
   const goReport = () =>
     router.push({ pathname: '/gonggu/[id]/payment-report', params: { id: gongguId } });
+  const goDeadline = () =>
+    router.push({ pathname: '/gonggu/[id]/payment-deadline', params: { id: gongguId } });
 
   // 계좌번호 복사 + 토스트 (웹에서는 브라우저가 막으면 false 가 돌아온다)
   const copyAccount = async () => {
@@ -56,11 +58,13 @@ export default function PaymentScreen() {
         />
       );
     case '반려':
-      return <PaymentRejectedView data={data} onReReport={goReport} />;
+      return <PaymentRejectedView data={data} onReReport={goReport} onShowDeadline={goDeadline} />;
     case '기한초과':
       return <PaymentExpiredView data={data} onGoMyGonggu={goMyGonggu} />;
     default:
       // 확인대기, 입금확인, 수령대기, 수령완료
-      return <PaymentReportedView data={data} onGoMyGonggu={goMyGonggu} />;
+      return (
+        <PaymentReportedView data={data} onGoMyGonggu={goMyGonggu} onShowDeadline={goDeadline} />
+      );
   }
 }

@@ -14,10 +14,15 @@ import { formatWon } from '@/utils/price';
 interface PaymentReportedViewProps {
   data: MyParticipationResponse;
   onGoMyGonggu: () => void; // '내 공구에서 확인'
+  onShowDeadline: () => void; // '입금 마감 안내 보기' → M15
 }
 
 // B10 입금 완료 신고 (상태: 확인대기, 입금확인 이후에도 결과 확인용으로 쓴다)
-export default function PaymentReportedView({ data, onGoMyGonggu }: PaymentReportedViewProps) {
+export default function PaymentReportedView({
+  data,
+  onGoMyGonggu,
+  onShowDeadline,
+}: PaymentReportedViewProps) {
   const { participation: p, gonggu } = data;
   const waiting = p.status === '확인대기';
 
@@ -49,6 +54,15 @@ export default function PaymentReportedView({ data, onGoMyGonggu }: PaymentRepor
         title="계좌이체는 직접 진행해 주세요"
         body="신고는 송금이 아니에요. 앱은 입금을 자동 확인하지 않아요."
       />
+      {/* 입금이 확인된 뒤에는 마감 안내가 필요 없다 */}
+      {waiting ? (
+        <Button
+          label="입금 마감 안내 보기"
+          variant="secondary"
+          size="md"
+          onPress={onShowDeadline}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -15,10 +15,15 @@ import { formatWon } from '@/utils/price';
 interface PaymentRejectedViewProps {
   data: MyParticipationResponse;
   onReReport: () => void; // '수정 후 입금 다시 신고' → 입금자명 입력 화면
+  onShowDeadline: () => void; // '입금 기한 초과 안내' → M15
 }
 
 // B11 입금 반려 안내 (상태: 반려)
-export default function PaymentRejectedView({ data, onReReport }: PaymentRejectedViewProps) {
+export default function PaymentRejectedView({
+  data,
+  onReReport,
+  onShowDeadline,
+}: PaymentRejectedViewProps) {
   const { participation: p } = data;
   const canReport = canReportPayment(p);
 
@@ -49,6 +54,7 @@ export default function PaymentRejectedView({ data, onReReport }: PaymentRejecte
         <KeyValueRow label="확인 요청 금액" value={formatWon(p.amount)} />
         <KeyValueRow label="다시 신고 가능 기한" value={formatShortDateTime(p.paymentDeadline)} />
       </Card>
+      <Button label="입금 기한 초과 안내" variant="secondary" size="md" onPress={onShowDeadline} />
     </Screen>
   );
 }

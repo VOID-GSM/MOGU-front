@@ -19,6 +19,7 @@ import type {
   ReportPaymentRequest,
   UpdateMeetPickupRequest,
 } from '@/types/participation';
+import { canCheckPickup } from '@/utils/participation';
 
 const HOUR = 60 * 60 * 1000;
 const inHours = (h: number) => new Date(Date.now() + h * HOUR).toISOString();
@@ -387,7 +388,7 @@ export const mockUpdateMeetPickup = (gongguId: number, body: UpdateMeetPickupReq
 export const mockCheckPickup = (participationId: number, body: CheckPickupRequest) => {
   const p = findParticipation(participationId);
   if (!p) return notFound();
-  if (p.status !== '수령대기' && p.status !== '수령완료') {
+  if (!canCheckPickup(p)) {
     return Promise.reject(new Error('수령 단계의 참여만 수령 체크할 수 있어요.'));
   }
   p.status = body.pickedUp ? '수령완료' : '수령대기';

@@ -63,6 +63,21 @@ const ORGANIZER_PAYMENT_SCENARIOS: Scenario[] = [
   },
 ];
 
+const ORGANIZER_PICKUP_SCENARIOS: Scenario[] = [
+  {
+    label: 'M17 수령 체크리스트 (공구 12)',
+    href: { pathname: '/gonggu/[id]/pickup/checklist', params: { id: 12 } },
+  },
+  {
+    label: 'M16 대면 수령 장소 설정 (공구 12)',
+    href: { pathname: '/gonggu/[id]/pickup/meet', params: { id: 12 } },
+  },
+  {
+    label: '수령 체크리스트에 참여자로 접근 (공구 4)',
+    href: { pathname: '/gonggu/[id]/pickup/checklist', params: { id: 4 } },
+  },
+];
+
 function ScenarioList({ title, items }: { title: string; items: Scenario[] }) {
   return (
     <View className="gap-2">
@@ -90,6 +105,7 @@ export default function DevScenarioScreen() {
       />
       <ScenarioList title="구매자 · 입금" items={BUYER_SCENARIOS} />
       <ScenarioList title="개설자 · 입금 확인" items={ORGANIZER_PAYMENT_SCENARIOS} />
+      <ScenarioList title="개설자 · 수령" items={ORGANIZER_PICKUP_SCENARIOS} />
       <AppText variant="caption" color="muted">
         라이트/다크 확인은 기기 설정의 화면 모드를 바꿔 주세요.
       </AppText>

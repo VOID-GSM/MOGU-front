@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["master", "develop"]
+  push:
+    branches: ["master", "develop"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Check versions
+        run: |
+          node --version
+          npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # expo-doctor는 Expo 서버(exp.host)에 접속하고, 새 패치 버전이 나오면 코드 변경 없이도 실패한다.
+      # 그래서 CI를 막지 않고 참고용으로만 돌린다. 경고가 보이면 `npx expo install --fix`로 맞춘다.
+      - name: Expo doctor
+        run: npx expo-doctor
+        continue-on-error: true
+
+      - name: Discord notify
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
+        uses: sarisia/actions-status-discord@6503b7955d5dbd166d3800b17ebdb5e0cb965443 # v1.17.1
+        with:
+          webhook: ${{ secrets.DISCORD_FRONT_WEBHOOK }}
+          title: ${{ job.status == 'success' && '✅ 성공 ✅' || '❌ 실패 ❌' }}
+          description: ${{ job.status == 'success' && 'CI 검사 통과' || 'CI 검사 실패' }}

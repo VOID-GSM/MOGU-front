@@ -1,3 +1,9 @@
+/* Tailwind(NativeWind) 기본 설정 - 이 3줄이 있어야 className 스타일이 적용된다 */
+@tailwind base; /* 기본 스타일 초기화 */
+@tailwind components; /* 컴포넌트용 클래스 */
+@tailwind utilities; /* bg-primary, p-4 같은 유틸리티 클래스 */
+
+/* Expo 템플릿이 웹 화면에서 쓰는 글꼴 변수 (그대로 유지) */
 :root {
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,

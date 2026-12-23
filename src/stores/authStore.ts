@@ -54,6 +54,8 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+export const getAuthState = () => state;
+
 export const useAuthState = () =>
   useSyncExternalStore(
     subscribe,

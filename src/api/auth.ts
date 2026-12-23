@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+
 import type { AuthTokens, LoginUrlResponse, MyInfo, SaveAgreementsRequest } from '@/types/auth';
 import { isAuthTokens } from '@/utils/authStorage';
 
@@ -27,6 +29,16 @@ export const revokeTokens = async ({ accessToken, refreshToken }: AuthTokens) =>
     { refreshToken },
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
+};
+
+// 로그아웃할 때 쓴다. 액세스 토큰이 만료됐으면 한 번 갱신해서 폐기한다
+export const revokeSession = async (tokens: AuthTokens) => {
+  try {
+    await revokeTokens(tokens);
+  } catch (error) {
+    if (!isAxiosError(error) || error.response?.status !== 401) throw error;
+    await revokeTokens(await refreshAuthTokens(tokens.refreshToken));
+  }
 };
 
 // ── 아래 세 개는 API 가 아직 정해지지 않아 mock 으로 동작한다 ──

@@ -15,6 +15,6 @@ export const createLoginNonce = async () => {
 };
 
 // 로그인을 시작할 때 백엔드에 보내는 nonce 의 SHA-256 해시
-// TODO(API 명세): 소문자 hex 로 보낸다. 백엔드가 다른 형식(base64 등)을 원하면 여기만 바꾼다
+// 백엔드도 원문을 같은 방식으로 해시해 비교하므로 소문자 hex 64자를 유지한다
 export const hashLoginNonce = (nonce: string) =>
   digestStringAsync(CryptoDigestAlgorithm.SHA256, nonce, { encoding: CryptoEncoding.HEX });

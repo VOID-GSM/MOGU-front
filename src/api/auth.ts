@@ -38,5 +38,4 @@ export const checkFirstLogin = (): Promise<boolean> => mockCheckFirstLogin();
 export const getMyInfo = (): Promise<MyInfo> => mockGetMyInfo();
 
 /** TODO(API 명세): 약관 동의 저장 API 가 정해지면 client 로 body 를 보낸다. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const saveAgreements = (body: SaveAgreementsRequest): Promise<void> => mockSaveAgreements();

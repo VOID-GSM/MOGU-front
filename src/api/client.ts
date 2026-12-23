@@ -1,4 +1,13 @@
-import { create } from 'axios';
+import { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+
+import { getSessionId, getTokens, refreshSession } from './session';
+
+// 인터셉터가 요청에 적어 두는 정보
+interface AuthRequestConfig extends InternalAxiosRequestConfig {
+  authToken?: string; // 이 요청에 붙인 액세스 토큰
+  authSessionId?: number; // 어느 로그인에서 보낸 요청인지
+  authRetried?: boolean; // 이미 한 번 다시 보냈는지
+}
 
 // 모든 API 요청에 공통으로 쓰는 axios 인스턴스
 // 화면이나 컴포넌트에서 axios를 직접 쓰지 말고, 이 client를 불러서 쓴다
@@ -16,10 +25,12 @@ const client = create({
   },
 });
 
-// 요청을 보내기 직전에 실행되는 부분
-client.interceptors.request.use((config) => {
-  // TODO: 로그인 기능을 만들면 여기서 토큰을 붙인다
-  // 예: config.headers.Authorization = `Bearer ${token}`;
+// 요청을 보내기 직전에 실행되는 부분: 로그인했으면 액세스 토큰을 붙인다
+client.interceptors.request.use((config: AuthRequestConfig) => {
+  const accessToken = getTokens()?.accessToken;
+  config.authToken = accessToken;
+  config.authSessionId = getSessionId();
+  if (accessToken) config.headers.set('Authorization', `Bearer ${accessToken}`);
   return config;
 });
 
@@ -27,10 +38,27 @@ client.interceptors.request.use((config) => {
 client.interceptors.response.use(
   // 성공하면 응답을 그대로 돌려준다
   (response) => response,
-  // 실패하면 에러를 그대로 넘겨서, 각 훅에서 처리할 수 있게 한다
-  (error) => {
-    // TODO: 토큰 만료(401) 처리는 로그인 기능을 만들 때 추가한다
-    return Promise.reject(error);
+  // 401(토큰 만료)이면 토큰을 갱신하고 원래 요청을 한 번만 다시 보낸다
+  // 나머지 실패는 그대로 넘겨서, 각 훅에서 처리할 수 있게 한다
+  async (error: unknown) => {
+    if (!isAxiosError(error) || error.response?.status !== 401) throw error;
+
+    const config = error.config as AuthRequestConfig | undefined;
+    const isSameSession = () => config?.authSessionId === getSessionId();
+    if (!config?.authToken || config.authRetried || !isSameSession()) throw error;
+
+    // 다른 요청이 이미 토큰을 갱신했으면 바로 다시 보낸다
+    if (config.authToken === getTokens()?.accessToken) {
+      try {
+        await refreshSession();
+      } catch {
+        throw error;
+      }
+      // 기다리는 사이 로그아웃했거나 다른 계정으로 로그인했으면 다시 보내지 않는다
+      if (!isSameSession()) throw error;
+    }
+    config.authRetried = true;
+    return client(config);
   },
 );
 

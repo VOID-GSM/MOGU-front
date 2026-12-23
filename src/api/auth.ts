@@ -12,7 +12,7 @@ import type {
 import { isAuthTokens } from '@/utils/authStorage';
 
 import authClient from './authClient';
-import { mockCheckFirstLogin, mockGetMyInfo, mockSaveAgreements } from './mocks/auth';
+import { mockGetMyInfo, mockSaveAgreements } from './mocks/auth';
 
 // DataGSM 로그인 페이지 주소 받기
 export const getLoginUrl = async (body: LoginUrlRequest) => {
@@ -62,10 +62,7 @@ export const revokeSession = async (tokens: AuthTokens) => {
   }
 };
 
-// ── 아래 세 개는 API 가 아직 정해지지 않아 mock 으로 동작한다 ──
-
-/** TODO(API 명세): 첫 로그인인지 구분하는 방법이 정해지면 바꾼다. 로그인 직후 한 번 부른다. */
-export const checkFirstLogin = (): Promise<boolean> => mockCheckFirstLogin();
+// ── 아래 두 개는 API 가 아직 정해지지 않아 mock 으로 동작한다 ──
 
 /** TODO(API 명세): 내 정보 조회 API 가 정해지면 client 로 요청한다. */
 export const getMyInfo = (): Promise<MyInfo> => mockGetMyInfo();

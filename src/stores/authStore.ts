@@ -107,6 +107,7 @@ const processCallback = async (url: string) => {
     queryClient.clear(); // 이전 계정의 데이터가 남지 않게 한다
     await saveTokens(tokens);
     if (id !== loginId) return discardTokens();
+    // TODO(API 명세): 동의하지 않고 나갔다가 다시 로그인하면 isNewUser 가 어떤 값인지 확인한다
     await (session.isNewUser ? writeAgreementPending() : removeAgreementPending());
     if (id !== loginId) return discardTokens();
     setState({ status: session.isNewUser ? 'needsAgreement' : 'signedIn', connecting: false });

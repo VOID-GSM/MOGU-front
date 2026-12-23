@@ -24,7 +24,7 @@ export interface LoginTokenRequest {
 // POST /auth/token 응답
 export interface LoginTokenResponse extends AuthTokens {
   accessTokenExpiresIn: number;
-  isNewUser: boolean; // 첫 로그인이면 true
+  isNewUser: boolean; // 첫 로그인이면 true (약관 화면은 이 값 말고 내 정보의 termsAgreed 로 판단한다)
 }
 
 // 로그인 실패 코드 (백엔드가 콜백 주소의 ?error= 로 보낸다)

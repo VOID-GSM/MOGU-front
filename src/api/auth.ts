@@ -22,15 +22,10 @@ export const getLoginUrl = async (body: LoginUrlRequest) => {
 
 // 로그인 콜백으로 받은 코드를 토큰으로 바꾸기
 // 코드는 한 번만 쓸 수 있어서 실패해도 다시 보내지 않는다
-export const exchangeLoginCode = async (body: LoginTokenRequest) => {
+export const exchangeLoginCode = async (body: LoginTokenRequest): Promise<AuthTokens> => {
   const { data } = await authClient.post<LoginTokenResponse>('/auth/token', body);
-  if (!isAuthTokens(data) || typeof data.isNewUser !== 'boolean') {
-    throw new Error('토큰 응답 형식이 올바르지 않아요.');
-  }
-  return {
-    tokens: { accessToken: data.accessToken, refreshToken: data.refreshToken },
-    isNewUser: data.isNewUser,
-  };
+  if (!isAuthTokens(data)) throw new Error('토큰 응답 형식이 올바르지 않아요.');
+  return { accessToken: data.accessToken, refreshToken: data.refreshToken };
 };
 
 // 새 토큰 쌍 받기 (보낸 리프레시 토큰은 바로 폐기된다)

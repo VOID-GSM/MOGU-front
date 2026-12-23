@@ -9,6 +9,8 @@ import {
   saveTokens,
   setSessionExpiredHandler,
 } from '@/api/session';
+import { getMyInfo } from '@/api/user';
+import { MY_INFO_KEY } from '@/constants/queryKeys';
 import type { AuthErrorCode, AuthTokens } from '@/types/auth';
 import { parseAuthCallback } from '@/utils/authCallback';
 import { getAuthRedirectUri, openLoginPage, takeWebCallbackUrl } from '@/utils/authRedirect';
@@ -26,7 +28,7 @@ import { createLoginNonce, hashLoginNonce } from '@/utils/loginNonce';
  * 로그인 상태
  * - loading: 저장된 토큰 확인 중 (스플래시 유지)
  * - signedOut: 로그인 전 (A01·A02·A04)
- * - needsAgreement: 첫 로그인, 약관 동의 전 (A03)
+ * - needsAgreement: 약관 동의 전 (A03)
  * - welcome: 가입 완료 안내 (A05)
  * - signedIn: 로그인됨
  */
@@ -101,16 +103,20 @@ const processCallback = async (url: string) => {
     if (tokens) void revokeSession(tokens).catch(() => {});
   };
   try {
-    const session = await exchangeLoginCode({ code: result.code, nonce });
-    tokens = session.tokens;
+    tokens = await exchangeLoginCode({ code: result.code, nonce });
     if (id !== loginId) return discardTokens();
     queryClient.clear(); // 이전 계정의 데이터가 남지 않게 한다
+    // 확인하기 전에 앱이 꺼져도 약관 화면을 건너뛰지 않게 '동의 전'으로 먼저 적어 둔다
+    await writeAgreementPending();
+    if (id !== loginId) return discardTokens();
     await saveTokens(tokens);
     if (id !== loginId) return discardTokens();
-    // TODO(API 명세): 동의하지 않고 나갔다가 다시 로그인하면 isNewUser 가 어떤 값인지 확인한다
-    await (session.isNewUser ? writeAgreementPending() : removeAgreementPending());
+    const info = await getMyInfo();
     if (id !== loginId) return discardTokens();
-    setState({ status: session.isNewUser ? 'needsAgreement' : 'signedIn', connecting: false });
+    if (info.termsAgreed) await removeAgreementPending();
+    if (id !== loginId) return discardTokens();
+    queryClient.setQueryData(MY_INFO_KEY, info); // A03 에서 다시 불러오지 않게 한다
+    setState({ status: info.termsAgreed ? 'signedIn' : 'needsAgreement', connecting: false });
   } catch {
     discardTokens();
     if (id !== loginId) return;
@@ -181,6 +187,13 @@ export const cancelLogin = async () => {
 export const completeSignUp = async () => {
   await removeAgreementPending();
   setState({ status: 'welcome' });
+};
+
+// A03 에서 이미 동의한 계정으로 확인되면 → 홈 (다른 기기에서 동의했거나, 확인 전에 앱이 꺼진 경우)
+export const skipAgreement = async () => {
+  const id = loginId;
+  await removeAgreementPending();
+  if (id === loginId && state.status === 'needsAgreement') setState({ status: 'signedIn' });
 };
 
 // A05 '홈으로 가기'

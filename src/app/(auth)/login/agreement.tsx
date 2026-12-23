@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { getErrorMessage } from '@/api/error';
@@ -16,8 +16,9 @@ import Screen from '@/components/common/Screen';
 import { useLogout } from '@/hooks/api/useLogout';
 import { useMyInfo } from '@/hooks/api/useMyInfo';
 import { useSaveAgreements } from '@/hooks/api/useSaveAgreements';
+import { skipAgreement } from '@/stores/authStore';
 
-// A03 첫 로그인 · 정보 확인
+// A03 정보 확인 · 약관 동의
 export default function AgreementScreen() {
   const [termsOfService, setTermsOfService] = useState(false);
   const [privacyPolicy, setPrivacyPolicy] = useState(false);
@@ -25,10 +26,16 @@ export default function AgreementScreen() {
   const { mutate: save, isPending: isSaving, error: saveError } = useSaveAgreements();
   const { mutate: logout } = useLogout();
 
+  // 이미 동의한 계정이면 바로 홈으로 간다 (동의를 저장하는 중에는 A05 로 가야 해서 제외)
+  const isAlreadyAgreed = !!info?.termsAgreed && !isSaving;
+  useEffect(() => {
+    if (isAlreadyAgreed) void skipAgreement();
+  }, [isAlreadyAgreed]);
+
   // 동의하지 않고 뒤로 가면 로그아웃하고 A01 로 돌아간다
   const header = <Header title="정보 확인" onBack={() => logout()} />;
 
-  if (isPending) {
+  if (isPending || isAlreadyAgreed) {
     return (
       <Screen header={header} scroll={false}>
         <LoadingState />

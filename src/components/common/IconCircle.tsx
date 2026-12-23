@@ -8,14 +8,20 @@ import { useThemeColors } from '@/hooks/useThemeColors';
 interface IconCircleProps {
   name: ComponentProps<typeof Ionicons>['name'];
   tone?: Tone; // 기본 primary
+  size?: 'md' | 'lg'; // md 64 / lg 72 (기본 md)
 }
 
-// 큰 아이콘 원 (완료·안내·빈 화면) — 64px 고정
-export default function IconCircle({ name, tone = 'primary' }: IconCircleProps) {
+const sizeClass = { md: 'h-16 w-16', lg: 'h-[72px] w-[72px]' } as const;
+const iconSize = { md: 30, lg: 33 } as const;
+
+// 큰 아이콘 원 (완료·안내·빈 화면)
+export default function IconCircle({ name, tone = 'primary', size = 'md' }: IconCircleProps) {
   const colors = useThemeColors();
   return (
-    <View className={`h-16 w-16 items-center justify-center rounded-full ${toneBgClass[tone]}`}>
-      <Ionicons name={name} size={30} color={colors[toneIconColor[tone]]} />
+    <View
+      className={`items-center justify-center rounded-full ${sizeClass[size]} ${toneBgClass[tone]}`}
+    >
+      <Ionicons name={name} size={iconSize[size]} color={colors[toneIconColor[tone]]} />
     </View>
   );
 }

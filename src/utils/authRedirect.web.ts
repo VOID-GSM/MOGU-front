@@ -1,3 +1,6 @@
+// 로그인이 끝나면 돌아올 주소 (지금 접속한 웹 주소 기준)
+export const getAuthRedirectUri = () => `${window.location.origin}/login/callback`;
+
 // 웹: 팝업 대신 지금 페이지를 DataGSM 로그인 페이지로 이동한다
 export const openLoginPage = (url: string): Promise<string | null> => {
   window.location.href = url;
@@ -13,7 +16,7 @@ export const openLoginPage = (url: string): Promise<string | null> => {
   });
 };
 
-// 라우터가 주소를 읽기 전에 토큰을 꺼내고 주소창·방문 기록에서 지운다
+// 라우터가 주소를 읽기 전에 로그인 결과를 꺼내고 주소창·방문 기록에서 지운다
 const readCallbackUrl = () => {
   if (typeof window === 'undefined') return null; // 서버에서 그릴 때
   const { pathname, href, hash, search } = window.location;

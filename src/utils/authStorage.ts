@@ -45,19 +45,28 @@ export const writeTokens = ({ accessToken, refreshToken }: AuthTokens) =>
 
 export const removeTokens = () => enqueue(() => secureStorage.removeItem(TOKENS_KEY));
 
-// ── 로그인 시도 ── 이 기기에서 시작한 로그인인지 확인하는 표시
-export const beginLoginAttempt = () =>
-  enqueue(() => secureStorage.setItem(ATTEMPT_KEY, String(Date.now())));
+// ── 로그인 시도 ── 이 기기에서 시작한 로그인인지 확인하는 nonce 원문과 시작 시각
+export const beginLoginAttempt = (nonce: string) =>
+  enqueue(() =>
+    secureStorage.setItem(ATTEMPT_KEY, JSON.stringify({ nonce, startedAt: Date.now() })),
+  );
 
 export const clearLoginAttempt = () => enqueue(() => secureStorage.removeItem(ATTEMPT_KEY));
 
-// 표시를 꺼내면서 지운다. 같은 결과가 다시 들어오면 false 가 된다
+// nonce 를 꺼내면서 지운다. 같은 결과가 다시 들어오거나 시간이 지났으면 null 이 된다
 export const consumeLoginAttempt = () =>
-  enqueue(async () => {
-    const startedAt = Number(await secureStorage.getItem(ATTEMPT_KEY));
+  enqueue(async (): Promise<string | null> => {
+    const raw = await secureStorage.getItem(ATTEMPT_KEY);
     await secureStorage.removeItem(ATTEMPT_KEY);
-    const age = Date.now() - startedAt;
-    return startedAt > 0 && age >= 0 && age <= ATTEMPT_MAX_AGE;
+    if (!raw) return null;
+    try {
+      const attempt = JSON.parse(raw) as { nonce?: unknown; startedAt?: unknown } | null;
+      if (typeof attempt?.nonce !== 'string' || !attempt.nonce) return null;
+      const age = Date.now() - Number(attempt.startedAt);
+      return age >= 0 && age <= ATTEMPT_MAX_AGE ? attempt.nonce : null;
+    } catch {
+      return null;
+    }
   });
 
 // ── 약관 동의 대기 ── 동의 전에 앱을 껐다 켜도 A03 부터 이어 간다

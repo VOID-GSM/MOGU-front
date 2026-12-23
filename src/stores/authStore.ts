@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { checkFirstLogin, getLoginUrl, revokeSession } from '@/api/auth';
+import { exchangeLoginCode, getLoginUrl, revokeSession } from '@/api/auth';
 import { queryClient } from '@/api/queryClient';
 import {
   clearTokens,
@@ -9,9 +9,9 @@ import {
   saveTokens,
   setSessionExpiredHandler,
 } from '@/api/session';
-import type { AuthErrorCode } from '@/types/auth';
+import type { AuthErrorCode, AuthTokens } from '@/types/auth';
 import { parseAuthCallback } from '@/utils/authCallback';
-import { openLoginPage, takeWebCallbackUrl } from '@/utils/authRedirect';
+import { getAuthRedirectUri, openLoginPage, takeWebCallbackUrl } from '@/utils/authRedirect';
 import {
   beginLoginAttempt,
   clearLoginAttempt,
@@ -20,6 +20,7 @@ import {
   removeAgreementPending,
   writeAgreementPending,
 } from '@/utils/authStorage';
+import { createLoginNonce, hashLoginNonce } from '@/utils/loginNonce';
 
 /**
  * 로그인 상태
@@ -80,9 +81,9 @@ const signOutLocally = async () => {
 const processCallback = async (url: string) => {
   const id = loginId;
   // 이 기기에서 시작한 로그인이 아니거나 이미 처리한 결과면 무시한다
-  const isExpected = await consumeLoginAttempt().catch(() => false);
+  const nonce = await consumeLoginAttempt().catch(() => null);
   if (id !== loginId) return;
-  if (!isExpected) {
+  if (!nonce) {
     setState({ connecting: false });
     return;
   }
@@ -94,15 +95,23 @@ const processCallback = async (url: string) => {
   }
 
   setState({ connecting: true, errorCode: null });
+  let tokens: AuthTokens | null = null;
+  // 쓰지 않게 된 토큰은 서버에서 폐기한다
+  const discardTokens = () => {
+    if (tokens) void revokeSession(tokens).catch(() => {});
+  };
   try {
+    const session = await exchangeLoginCode({ code: result.code, nonce });
+    tokens = session.tokens;
+    if (id !== loginId) return discardTokens();
     queryClient.clear(); // 이전 계정의 데이터가 남지 않게 한다
-    await saveTokens(result.tokens);
-    const isFirstLogin = await checkFirstLogin();
-    if (id !== loginId) return;
-    await (isFirstLogin ? writeAgreementPending() : removeAgreementPending());
-    if (id !== loginId) return;
-    setState({ status: isFirstLogin ? 'needsAgreement' : 'signedIn', connecting: false });
+    await saveTokens(tokens);
+    if (id !== loginId) return discardTokens();
+    await (session.isNewUser ? writeAgreementPending() : removeAgreementPending());
+    if (id !== loginId) return discardTokens();
+    setState({ status: session.isNewUser ? 'needsAgreement' : 'signedIn', connecting: false });
   } catch {
+    discardTokens();
     if (id !== loginId) return;
     await clearTokens().catch(() => {});
     failLogin('login_failed');
@@ -134,9 +143,11 @@ export const startLogin = async () => {
   const id = loginId;
   setState({ connecting: true, errorCode: null });
   try {
-    const url = await getLoginUrl();
+    const nonce = await createLoginNonce();
+    const nonceHash = await hashLoginNonce(nonce);
+    const url = await getLoginUrl({ redirectUri: getAuthRedirectUri(), nonceHash });
     if (id !== loginId) return;
-    await beginLoginAttempt();
+    await beginLoginAttempt(nonce);
     if (id !== loginId) {
       await clearLoginAttempt();
       return;

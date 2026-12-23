@@ -1,18 +1,39 @@
 import { isAxiosError } from 'axios';
 
-import type { AuthTokens, LoginUrlResponse, MyInfo, SaveAgreementsRequest } from '@/types/auth';
+import type {
+  AuthTokens,
+  LoginTokenRequest,
+  LoginTokenResponse,
+  LoginUrlRequest,
+  LoginUrlResponse,
+  MyInfo,
+  SaveAgreementsRequest,
+} from '@/types/auth';
 import { isAuthTokens } from '@/utils/authStorage';
 
 import authClient from './authClient';
 import { mockCheckFirstLogin, mockGetMyInfo, mockSaveAgreements } from './mocks/auth';
 
 // DataGSM 로그인 페이지 주소 받기
-export const getLoginUrl = async () => {
-  const { data } = await authClient.post<LoginUrlResponse>('/auth/datagsm');
+export const getLoginUrl = async (body: LoginUrlRequest) => {
+  const { data } = await authClient.post<LoginUrlResponse>('/auth/datagsm', body);
   if (typeof data?.url !== 'string' || !/^https?:\/\//i.test(data.url)) {
     throw new Error('로그인 주소를 받지 못했어요.');
   }
   return data.url;
+};
+
+// 로그인 콜백으로 받은 코드를 토큰으로 바꾸기
+// 코드는 한 번만 쓸 수 있어서 실패해도 다시 보내지 않는다
+export const exchangeLoginCode = async (body: LoginTokenRequest) => {
+  const { data } = await authClient.post<LoginTokenResponse>('/auth/token', body);
+  if (!isAuthTokens(data) || typeof data.isNewUser !== 'boolean') {
+    throw new Error('토큰 응답 형식이 올바르지 않아요.');
+  }
+  return {
+    tokens: { accessToken: data.accessToken, refreshToken: data.refreshToken },
+    isNewUser: data.isNewUser,
+  };
 };
 
 // 새 토큰 쌍 받기 (보낸 리프레시 토큰은 바로 폐기된다)

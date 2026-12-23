@@ -6,6 +6,9 @@ import { AUTH_REDIRECT_URI } from '@/constants/auth';
 // Android 는 로그인에 성공해도 '창 닫힘'이 콜백 주소보다 먼저 올 수 있어서 잠깐 기다린다
 const ANDROID_LINK_WAIT = 1000;
 
+// 로그인이 끝나면 돌아올 주소
+export const getAuthRedirectUri = () => AUTH_REDIRECT_URI;
+
 /**
  * 앱에서 DataGSM 로그인 창을 연다.
  * 돌아온 콜백 주소를 주고, 사용자가 창을 닫았으면 null 을 준다.

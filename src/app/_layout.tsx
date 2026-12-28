@@ -43,6 +43,8 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Protected guard={isSignedIn}>
                   <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="gonggu" />
+                  <Stack.Screen name="dev" />
                 </Stack.Protected>
                 <Stack.Protected guard={!isSignedIn}>
                   <Stack.Screen name="(auth)" />

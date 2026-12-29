@@ -47,7 +47,7 @@ export default function Screen({
         {footer ? (
           <View
             className="border-border bg-background px-5 pt-3"
-            style={{ paddingBottom: 12 + insets.bottom, borderTopWidth: StyleSheet.hairlineWidth }}
+            style={{ paddingBottom: 16 + insets.bottom, borderTopWidth: StyleSheet.hairlineWidth }}
           >
             {footer}
           </View>

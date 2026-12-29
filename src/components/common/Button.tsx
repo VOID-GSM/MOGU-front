@@ -65,7 +65,7 @@ export default function Button({
       disabled={inactive}
       onPress={onPress}
       className={cn(
-        'items-center justify-center px-4 active:opacity-85',
+        'items-center justify-center px-4 active:scale-[0.985] active:opacity-85',
         sizeClass[size],
         disabled ? 'bg-gray' : bgClass[variant],
         flex && 'flex-1',

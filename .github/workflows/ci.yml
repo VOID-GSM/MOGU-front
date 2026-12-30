@@ -22,6 +22,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: 파일 끝 개행 검사
+        run: |
+          missing=$(git grep -Il '' | while IFS= read -r f; do if [ -n "$(tail -c1 "$f")" ]; then echo "$f"; fi; done)
+          if [ -n "$missing" ]; then printf '끝 개행이 없는 파일:\n%s\n' "$missing"; exit 1; fi
+
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
